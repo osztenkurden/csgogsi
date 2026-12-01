@@ -119,11 +119,12 @@ const gsi = new CSGOGSI();
 
 gsi.regulationMR = 12; // Rounds per regulation half; default 12
 gsi.overtimeMR = 3; // Rounds per overtime half; default 3
+gsi.overtimeEnabled = true; // false: a regulation tie ends the map as a draw; default true
 
 // For an MR15 match, set regulationMR = 15 before the first digest.
 ```
 
-These values control round-history attribution and overtime detection; they do not configure the game server. See [metadata overrides](docs/integration.md#player-and-team-metadata).
+These values control round-history attribution, map-end and overtime detection; they do not configure the game server. See [metadata overrides](docs/integration.md#player-and-team-metadata).
 
 ## Drive your overlay
 

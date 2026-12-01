@@ -19,7 +19,8 @@ import {
 	parseTeam,
 	getHalfFromRound,
 	didTeamWinThatRound,
-	parseGrenades
+	parseGrenades,
+	isMapOver
 } from './utils.ts';
 
 import { TypedEventEmitter, type ArgumentEvents } from './typedEmitter.ts';
@@ -45,6 +46,8 @@ type RoundDamage = {
 
 class CSGOGSI extends TypedEventEmitter<EventArguments, EventCallbacks, EventNames> {
 	private readonly bombsiteResolvers = new Map<string, BombsiteResolver>();
+	/** The latest roundEnd payload, for matching a gameover that arrives after it. */
+	private lastRoundEnd?: RoundEndEvent;
 	teams: {
 		left: TeamExtension | null;
 		right: TeamExtension | null;
@@ -53,6 +56,8 @@ class CSGOGSI extends TypedEventEmitter<EventArguments, EventCallbacks, EventNam
 	players: PlayerExtension[];
 	overtimeMR: number;
 	regulationMR: number;
+	/** Whether a tie after regulation goes to overtime. When false, the tie ends the map as a draw. */
+	overtimeEnabled: boolean;
 	last?: GameState;
 	current?: GameState;
 
@@ -68,6 +73,7 @@ class CSGOGSI extends TypedEventEmitter<EventArguments, EventCallbacks, EventNam
 		this.players = [];
 		this.overtimeMR = 3;
 		this.regulationMR = 12;
+		this.overtimeEnabled = true;
 		this.damage = [];
 	}
 
@@ -308,26 +314,41 @@ class CSGOGSI extends TypedEventEmitter<EventArguments, EventCallbacks, EventNam
 				winner.score += 1;
 			}
 
-			const roundScore: RoundEndEvent = {
+			const roundEnd: RoundEndEvent = {
 				winner,
 				loser,
 				map: data.map,
-				mapEnd: data.map.phase === 'gameover'
+				// CS2 can send gameover a few packets after the deciding round, so the score decides as well.
+				mapEnd:
+					data.map.phase === 'gameover' ||
+					isMapOver(winner.score, loser.score, this.regulationMR, this.overtimeMR, this.overtimeEnabled)
 			};
-			this.emit('roundEnd', roundScore);
+			this.lastRoundEnd = roundEnd;
+			this.emit('roundEnd', roundEnd);
 
 			// Map end, with the legacy event retained for existing consumers.
-			if (roundScore.mapEnd && last.map.phase !== 'gameover') {
-				this.emit('matchEnd', roundScore);
-				this.emit('mapEnd', roundScore);
+			if (roundEnd.mapEnd && last.map.phase !== 'gameover') {
+				this.emit('matchEnd', roundEnd);
+				this.emit('mapEnd', roundEnd);
 			}
 
-			if (
-				!roundScore.mapEnd &&
-				roundScore.winner.score === this.regulationMR &&
-				roundScore.loser.score === this.regulationMR
-			) {
+			if (!roundEnd.mapEnd && winner.score === this.regulationMR && loser.score === this.regulationMR) {
 				this.emit('overtime');
+			}
+		} else if (data.map.phase === 'gameover' && last.map.phase !== 'gameover') {
+			// A map end the score did not show, e.g. other server settings: gameover a few packets after the
+			// round end. map.round does not change in between, so it belongs to that round while it is over.
+			const previous = this.lastRoundEnd;
+			if (
+				previous &&
+				!previous.mapEnd &&
+				last.round?.phase === 'over' &&
+				previous.map.round === data.map.round &&
+				normalizeMapName(previous.map.name) === normalizeMapName(data.map.name)
+			) {
+				const mapEnd: RoundEndEvent = { ...previous, map: data.map, mapEnd: true };
+				this.emit('matchEnd', mapEnd);
+				this.emit('mapEnd', mapEnd);
 			}
 		}
 
