@@ -1,5 +1,14 @@
 # Changelog
 
+## [6.1.0](https://github.com/osztenkurden/csgogsi/compare/v6.0.1...v6.1.0) (2026-12-01)
+
+
+### Features
+
+* add fallback for rare case of gameover arriving late ([12be49d](https://github.com/osztenkurden/csgogsi/commit/12be49dd3500bdc0bbb89b40e20c29f06a5b9433))
+* add fallback for rare case of gameover arriving late ([332ac58](https://github.com/osztenkurden/csgogsi/commit/332ac58f3006469da62d8c2b993c5ef7841de04e))
+* add option for disabling support for overtimes ([332ac58](https://github.com/osztenkurden/csgogsi/commit/332ac58f3006469da62d8c2b993c5ef7841de04e))
+
 ## [6.0.1](https://github.com/osztenkurden/csgogsi/compare/v6.0.0...v6.0.1) (2026-09-17)
 
 
