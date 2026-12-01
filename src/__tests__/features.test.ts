@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { CSGOGSI, normalizeMapName, parseTeam } from '../index.ts';
 import type { CSGORaw, Phase, Player, PlayerExtension, TeamExtension, RoundEndEvent } from '../index';
 import { createGSIPacket } from './data/index.ts';
+import { isMapOver } from '../utils.ts';
 
 test('mapEnd > shares the legacy matchEnd payload and fires once per detected map end', () => {
 	for (const winner of ['CT', 'T'] as const) {
@@ -30,6 +31,139 @@ test('mapEnd > shares the legacy matchEnd payload and fires once per detected ma
 		assert.strictEqual(current[0], legacy[0]);
 		assert.equal(current[0]!.winner.side, winner);
 		assert.equal(current[0]!.mapEnd, true);
+	}
+});
+
+/** Feeds a map end as CS2 sent it in November 2026: round end in one packet, gameover 3 packets later. */
+const playLateGameover = (
+	gsi: CSGOGSI,
+	round: number,
+	before: [ct: number, t: number],
+	after: [ct: number, t: number]
+) => {
+	const roundEnds: RoundEndEvent[] = [];
+	const mapEnds: RoundEndEvent[] = [];
+	const legacy: RoundEndEvent[] = [];
+	gsi.on('roundEnd', event => roundEnds.push(event));
+	gsi.on('mapEnd', event => mapEnds.push(event));
+	gsi.on('matchEnd', event => legacy.push(event));
+
+	const score = { team_ct: { score: after[0] }, team_t: { score: after[1] } };
+	gsi.digest(
+		createGSIPacket({ map: { round: round - 1, team_ct: { score: before[0] }, team_t: { score: before[1] } } })
+	);
+	const roundOver = createGSIPacket({ map: { round, ...score }, round: { phase: 'over', win_team: 'CT' } });
+	gsi.digest(roundOver);
+	gsi.digest(roundOver);
+	const mapEndsBeforeGameover = mapEnds.length;
+
+	const gameover = createGSIPacket({
+		map: { phase: 'gameover', round, ...score },
+		round: { phase: 'freezetime', win_team: 'CT' }
+	});
+	gsi.digest(gameover);
+	gsi.digest(gameover);
+	return { roundEnds, mapEnds, legacy, mapEndsBeforeGameover };
+};
+
+test('mapEnd > fires with the deciding round end when the score decides the map, before gameover arrives', () => {
+	const { roundEnds, mapEnds, legacy, mapEndsBeforeGameover } = playLateGameover(new CSGOGSI(), 17, [12, 4], [13, 4]);
+
+	assert.equal(mapEndsBeforeGameover, 1);
+	assert.equal(roundEnds.length, 1);
+	assert.equal(roundEnds[0]!.mapEnd, true);
+	assert.equal(mapEnds.length, 1);
+	assert.strictEqual(mapEnds[0], roundEnds[0]);
+	assert.strictEqual(legacy[0], mapEnds[0]);
+	assert.equal(mapEnds[0]!.winner.side, 'CT');
+	assert.equal(mapEnds[0]!.winner.score, 13);
+	assert.equal(mapEnds[0]!.loser.score, 4);
+});
+
+test('mapEnd > falls back to a later gameover when the score does not decide the map', () => {
+	// 15-9 is not a final score for MR12, e.g. a server that plays out all rounds.
+	const { roundEnds, mapEnds, legacy, mapEndsBeforeGameover } = playLateGameover(new CSGOGSI(), 24, [14, 9], [15, 9]);
+
+	assert.equal(mapEndsBeforeGameover, 0);
+	assert.equal(roundEnds.length, 1);
+	assert.equal(roundEnds[0]!.mapEnd, false);
+	assert.equal(mapEnds.length, 1);
+	assert.strictEqual(legacy[0], mapEnds[0]);
+	assert.equal(mapEnds[0]!.mapEnd, true);
+	assert.equal(mapEnds[0]!.map.phase, 'gameover');
+	assert.strictEqual(mapEnds[0]!.winner, roundEnds[0]!.winner);
+	assert.equal(mapEnds[0]!.winner.score, 15);
+});
+
+test('mapEnd > overtimeEnabled decides whether a regulation tie ends the map', () => {
+	for (const overtimeEnabled of [true, false]) {
+		const gsi = new CSGOGSI();
+		gsi.overtimeEnabled = overtimeEnabled;
+		const events: string[] = [];
+		gsi.on('mapEnd', () => events.push('mapEnd'));
+		gsi.on('overtime', () => events.push('overtime'));
+
+		gsi.digest(createGSIPacket({ map: { round: 23, team_ct: { score: 11 }, team_t: { score: 12 } } }));
+		gsi.digest(
+			createGSIPacket({
+				map: { round: 24, team_ct: { score: 12 }, team_t: { score: 12 } },
+				round: { phase: 'over', win_team: 'CT' }
+			})
+		);
+
+		assert.deepEqual(events, [overtimeEnabled ? 'overtime' : 'mapEnd'], `overtimeEnabled = ${overtimeEnabled}`);
+	}
+});
+
+test('isMapOver > final scores for regulation, overtimes and draws', () => {
+	const cases: [winner: number, loser: number, overtimeEnabled: boolean, regulationMR: number, over: boolean][] = [
+		[13, 11, true, 12, true],
+		[13, 0, true, 12, true],
+		[12, 11, true, 12, false],
+		[12, 12, true, 12, false],
+		[13, 12, true, 12, false],
+		[15, 13, true, 12, false],
+		[16, 14, true, 12, true],
+		[16, 12, true, 12, true],
+		[16, 15, true, 12, false],
+		[19, 16, true, 12, true],
+		[19, 17, true, 12, true],
+		[18, 16, true, 12, false],
+		[12, 12, false, 12, true],
+		[12, 11, false, 12, false],
+		[13, 11, false, 12, true],
+		[16, 14, true, 15, true],
+		[16, 15, true, 15, false],
+		[19, 17, true, 15, true]
+	];
+	for (const [winner, loser, overtimeEnabled, regulationMR, over] of cases) {
+		assert.equal(
+			isMapOver(winner, loser, regulationMR, 3, overtimeEnabled),
+			over,
+			`${winner}-${loser}, MR${regulationMR}, overtime ${overtimeEnabled}`
+		);
+	}
+});
+
+test('mapEnd > a later gameover is not credited to a round end it does not belong to', () => {
+	const cases = {
+		'the next freezetime started first': { round: 17, lastRound: { phase: 'freezetime' as const } },
+		'map.round differs from the round end': {
+			round: 18,
+			lastRound: { phase: 'over' as const, win_team: 'CT' as const }
+		}
+	};
+	for (const [name, { round, lastRound }] of Object.entries(cases)) {
+		const gsi = new CSGOGSI();
+		const mapEnds: RoundEndEvent[] = [];
+		gsi.on('mapEnd', event => mapEnds.push(event));
+
+		gsi.digest(createGSIPacket({ map: { round: 16 } }));
+		gsi.digest(createGSIPacket({ map: { round: 17 }, round: { phase: 'over', win_team: 'CT' } }));
+		gsi.digest(createGSIPacket({ map: { round: 17 }, round: lastRound }));
+		gsi.digest(createGSIPacket({ map: { phase: 'gameover', round }, round: { phase: 'freezetime' } }));
+
+		assert.equal(mapEnds.length, 0, name);
 	}
 });
 
