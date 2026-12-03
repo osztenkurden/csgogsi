@@ -1,5 +1,13 @@
 # Changelog
 
+## [6.2.0](https://github.com/osztenkurden/csgogsi/compare/v6.1.0...v6.2.0) (2026-12-03)
+
+
+### Features
+
+* add support for health_c4_preview ([1a8208e](https://github.com/osztenkurden/csgogsi/commit/1a8208e43ef9df3feb76c3021376757ea51a512f))
+* add support for health_c4_preview ([057e685](https://github.com/osztenkurden/csgogsi/commit/057e68521cef2cb83e357fb51eec321c44fcb5ed))
+
 ## [6.1.0](https://github.com/osztenkurden/csgogsi/compare/v6.0.1...v6.1.0) (2026-12-01)
 
 
