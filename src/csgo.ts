@@ -41,6 +41,7 @@ export interface PlayerRaw {
 	};
 	state: {
 		health: number;
+		health_c4_preview?: number;
 		armor: number;
 		helmet: boolean;
 		defusekit?: boolean;
@@ -66,6 +67,7 @@ export interface PlayerObservedRaw {
 	activity: 'playing' | 'textinput' | 'menu';
 	state: {
 		health: number;
+		health_c4_preview?: number;
 		armor: number;
 		helmet: boolean;
 		flashed: number;

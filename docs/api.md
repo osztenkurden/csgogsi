@@ -194,7 +194,9 @@ Except for the explosion case, both snapshots must contain a bomb. Skipped inter
 | `avatar`, `country`, `realName` | `string \| null`, from metadata                             |
 | `extra`                         | `Record<string, string>`, defaults to `{}`                  |
 
-State includes numeric `health`, `armor`, `flashed`, `smoked`, `burning`, `money`, `round_kills`, `round_killhs`, `round_totaldmg`, `equip_value`, `adr`; boolean `helmet`; and optional boolean `defusekit`. The declaration's exact spelling is `round_killhs`.
+State includes numeric `health`, `armor`, `flashed`, `smoked`, `burning`, `money`, `round_kills`, `round_killhs`, `round_totaldmg`, `equip_value`, `adr`; boolean `helmet`; optional boolean `defusekit`; and optional numeric `health_c4_preview`. The declaration's exact spelling is `round_killhs`.
+
+`health_c4_preview` is the health a player would have left if the planted C4 exploded now: `0` means the explosion would kill them, and it equals `health` out of range. CS2 sends it only for living players while a bomb is planted. Players get it on C4 beeps, once they are within a reach that grows as the timer runs down, so a missing value means unknown, not safe. See [`health_c4_preview`](health_c4_preview.md) for the rules and an animation.
 
 ADR is floored average damage from observed earlier rounds, divided by `raw.map.round || 1`. It starts at zero and cannot recover damage before the parser connected. Damage history clears on map-name changes, warmup countdowns, or round-zero freezetime.
 
