@@ -50,6 +50,7 @@ export interface Player {
 	weapons: Weapon[];
 	state: {
 		health: number;
+		health_c4_preview?: number;
 		armor: number;
 		helmet: boolean;
 		defusekit?: boolean;
