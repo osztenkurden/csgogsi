@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.2.1](https://github.com/osztenkurden/csgogsi/compare/v6.2.0...v6.2.1) (2026-12-04)
+
+
+### Bug Fixes
+
+* retro side assigning in OTs ([c2f0703](https://github.com/osztenkurden/csgogsi/commit/c2f070319bd3fe5c257dd579294c46aaddbcfc2a))
+
 ## [6.2.0](https://github.com/osztenkurden/csgogsi/compare/v6.1.0...v6.2.0) (2026-12-03)
 
 
