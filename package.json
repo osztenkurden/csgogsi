@@ -1,6 +1,6 @@
 {
 	"name": "csgogsi",
-	"version": "6.2.1",
+	"version": "6.3.0",
 	"description": "Parse Counter-Strike Game State Integration payloads into typed snapshots and match events.",
 	"sideEffects": false,
 	"type": "module",

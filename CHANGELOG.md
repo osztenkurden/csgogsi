@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.3.0](https://github.com/osztenkurden/csgogsi/compare/v6.2.1...v6.3.0) (2026-12-04)
+
+
+### Features
+
+* stricter overtime configuration ([ea6d6da](https://github.com/osztenkurden/csgogsi/commit/ea6d6da0d7a4cc4a99768852ab78234a0ed17bfb))
+
 ## [6.2.1](https://github.com/osztenkurden/csgogsi/compare/v6.2.0...v6.2.1) (2026-12-04)
 
 
