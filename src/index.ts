@@ -56,8 +56,11 @@ class CSGOGSI extends TypedEventEmitter<EventArguments, EventCallbacks, EventNam
 	players: PlayerExtension[];
 	overtimeMR: number;
 	regulationMR: number;
-	/** Whether a tie after regulation goes to overtime. When false, the tie ends the map as a draw. */
-	overtimeEnabled: boolean;
+	/**
+	 * Overtimes played before a tie ends the map as a draw: `0` makes a regulation tie a draw, `1` is Premier,
+	 * and `Infinity` plays overtimes until a team wins, as tournaments do.
+	 */
+	maxOvertimes: number;
 	last?: GameState;
 	current?: GameState;
 
@@ -71,9 +74,10 @@ class CSGOGSI extends TypedEventEmitter<EventArguments, EventCallbacks, EventNam
 			right: null
 		};
 		this.players = [];
+		// tournament defaults: MR12, MR3 overtimes until a team wins
 		this.overtimeMR = 3;
 		this.regulationMR = 12;
-		this.overtimeEnabled = true;
+		this.maxOvertimes = Infinity;
 		this.damage = [];
 	}
 
@@ -321,7 +325,7 @@ class CSGOGSI extends TypedEventEmitter<EventArguments, EventCallbacks, EventNam
 				// CS2 can send gameover a few packets after the deciding round, so the score decides as well.
 				mapEnd:
 					data.map.phase === 'gameover' ||
-					isMapOver(winner.score, loser.score, this.regulationMR, this.overtimeMR, this.overtimeEnabled)
+					isMapOver(winner.score, loser.score, this.regulationMR, this.overtimeMR, this.maxOvertimes)
 			};
 			this.lastRoundEnd = roundEnd;
 			this.emit('roundEnd', roundEnd);

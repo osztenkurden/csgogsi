@@ -117,9 +117,10 @@ Callbacks are synchronous. Treat snapshots as read-only: the parser retains obje
 ```javascript
 const gsi = new CSGOGSI();
 
+// The defaults follow tournament play: MR12, MR3 overtimes until a team wins.
 gsi.regulationMR = 12; // Rounds per regulation half; default 12
 gsi.overtimeMR = 3; // Rounds per overtime half; default 3
-gsi.overtimeEnabled = true; // false: a regulation tie ends the map as a draw; default true
+gsi.maxOvertimes = Infinity; // Overtimes before a tie is a draw: 0 = none, 1 = Premier; default Infinity
 
 // For an MR15 match, set regulationMR = 15 before the first digest.
 ```

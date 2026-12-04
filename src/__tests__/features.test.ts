@@ -95,10 +95,21 @@ test('mapEnd > falls back to a later gameover when the score does not decide the
 	assert.equal(mapEnds[0]!.winner.score, 15);
 });
 
-test('mapEnd > overtimeEnabled decides whether a regulation tie ends the map', () => {
-	for (const overtimeEnabled of [true, false]) {
+test('match settings > default to tournament play: MR12, MR3 overtimes until a team wins', () => {
+	const gsi = new CSGOGSI();
+	assert.equal(gsi.regulationMR, 12);
+	assert.equal(gsi.overtimeMR, 3);
+	assert.equal(gsi.maxOvertimes, Infinity);
+});
+
+test('mapEnd > maxOvertimes decides whether a regulation tie ends the map', () => {
+	for (const [maxOvertimes, expected] of [
+		[0, 'mapEnd'],
+		[1, 'overtime'],
+		[Infinity, 'overtime']
+	] as const) {
 		const gsi = new CSGOGSI();
-		gsi.overtimeEnabled = overtimeEnabled;
+		gsi.maxOvertimes = maxOvertimes;
 		const events: string[] = [];
 		gsi.on('mapEnd', () => events.push('mapEnd'));
 		gsi.on('overtime', () => events.push('overtime'));
@@ -111,36 +122,71 @@ test('mapEnd > overtimeEnabled decides whether a regulation tie ends the map', (
 			})
 		);
 
-		assert.deepEqual(events, [overtimeEnabled ? 'overtime' : 'mapEnd'], `overtimeEnabled = ${overtimeEnabled}`);
+		assert.deepEqual(events, [expected], `maxOvertimes = ${maxOvertimes}`);
+	}
+});
+
+test('mapEnd > a tie after the last allowed overtime ends the map from the score (Premier 15-15)', () => {
+	for (const [maxOvertimes, ends] of [
+		[1, true],
+		[Infinity, false]
+	] as const) {
+		const gsi = new CSGOGSI();
+		gsi.maxOvertimes = maxOvertimes;
+		const roundEnds: boolean[] = [];
+		let mapEnds = 0;
+		gsi.on('roundEnd', roundEnd => roundEnds.push(roundEnd.mapEnd));
+		gsi.on('mapEnd', () => mapEnds++);
+
+		gsi.digest(createGSIPacket({ map: { round: 29, team_ct: { score: 15 }, team_t: { score: 14 } } }));
+		gsi.digest(
+			createGSIPacket({
+				map: { round: 30, team_ct: { score: 15 }, team_t: { score: 15 } },
+				round: { phase: 'over', win_team: 'T' }
+			})
+		);
+
+		assert.deepEqual(roundEnds, [ends], `maxOvertimes = ${maxOvertimes}`);
+		assert.equal(mapEnds, ends ? 1 : 0, `maxOvertimes = ${maxOvertimes}`);
 	}
 });
 
 test('isMapOver > final scores for regulation, overtimes and draws', () => {
-	const cases: [winner: number, loser: number, overtimeEnabled: boolean, regulationMR: number, over: boolean][] = [
-		[13, 11, true, 12, true],
-		[13, 0, true, 12, true],
-		[12, 11, true, 12, false],
-		[12, 12, true, 12, false],
-		[13, 12, true, 12, false],
-		[15, 13, true, 12, false],
-		[16, 14, true, 12, true],
-		[16, 12, true, 12, true],
-		[16, 15, true, 12, false],
-		[19, 16, true, 12, true],
-		[19, 17, true, 12, true],
-		[18, 16, true, 12, false],
-		[12, 12, false, 12, true],
-		[12, 11, false, 12, false],
-		[13, 11, false, 12, true],
-		[16, 14, true, 15, true],
-		[16, 15, true, 15, false],
-		[19, 17, true, 15, true]
+	const cases: [winner: number, loser: number, maxOvertimes: number, regulationMR: number, over: boolean][] = [
+		[13, 11, Infinity, 12, true],
+		[13, 0, Infinity, 12, true],
+		[12, 11, Infinity, 12, false],
+		[12, 12, Infinity, 12, false],
+		[13, 12, Infinity, 12, false],
+		[15, 13, Infinity, 12, false],
+		[15, 15, Infinity, 12, false],
+		[16, 14, Infinity, 12, true],
+		[16, 12, Infinity, 12, true],
+		[16, 15, Infinity, 12, false],
+		[18, 18, Infinity, 12, false],
+		[19, 16, Infinity, 12, true],
+		[19, 17, Infinity, 12, true],
+		[18, 16, Infinity, 12, false],
+		[12, 12, 0, 12, true],
+		[12, 11, 0, 12, false],
+		[13, 11, 0, 12, true],
+		[12, 12, 1, 12, false],
+		[15, 15, 1, 12, true],
+		[16, 14, 1, 12, true],
+		[15, 14, 1, 12, false],
+		[15, 15, 2, 12, false],
+		[18, 18, 2, 12, true],
+		[19, 17, 2, 12, true],
+		[16, 14, Infinity, 15, true],
+		[16, 15, Infinity, 15, false],
+		[19, 17, Infinity, 15, true],
+		[15, 15, 0, 15, true]
 	];
-	for (const [winner, loser, overtimeEnabled, regulationMR, over] of cases) {
+	for (const [winner, loser, maxOvertimes, regulationMR, over] of cases) {
 		assert.equal(
-			isMapOver(winner, loser, regulationMR, 3, overtimeEnabled),
+			isMapOver(winner, loser, regulationMR, 3, maxOvertimes),
 			over,
-			`${winner}-${loser}, MR${regulationMR}, overtime ${overtimeEnabled}`
+			`${winner}-${loser}, MR${regulationMR}, maxOvertimes ${maxOvertimes}`
 		);
 	}
 });

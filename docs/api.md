@@ -82,18 +82,18 @@ All registration methods emit `newListener` before adding a listener. Actual rem
 
 ## Instance state
 
-| Property       | Default                       | Meaning                                                      |
-| :------------- | :---------------------------- | :----------------------------------------------------------- |
-| `regulationMR` | `12`                          | Rounds per regulation half                                   |
-| `overtimeMR`   | `3`                           | Rounds per overtime half                                     |
-| `overtimeEnabled` | `true`                     | Whether a regulation tie goes to overtime; `false` ends the map as a draw |
-| `teams`        | `{ left: null, right: null }` | Metadata by screen orientation                               |
-| `players`      | `[]`                          | Metadata matched by `steamid`                                |
-| `damage`       | `[]`                          | `RoundDamage[]`: `{ round, players: [{ steamid, damage }] }` |
-| `current`      | `undefined`                   | Snapshot being dispatched, then most recently accepted       |
-| `last`         | `undefined`                   | Comparison snapshot, updated at the end of `digest()`        |
+| Property       | Default                       | Meaning                                                                                                                        |
+| :------------- | :---------------------------- | :----------------------------------------------------------------------------------------------------------------------------- |
+| `regulationMR` | `12`                          | Rounds per regulation half                                                                                                     |
+| `overtimeMR`   | `3`                           | Rounds per overtime half                                                                                                       |
+| `maxOvertimes` | `Infinity`                    | Overtimes before a tie ends the map as a draw: `0` = a regulation tie is a draw, `1` = Premier, `Infinity` = until a team wins |
+| `teams`        | `{ left: null, right: null }` | Metadata by screen orientation                                                                                                 |
+| `players`      | `[]`                          | Metadata matched by `steamid`                                                                                                  |
+| `damage`       | `[]`                          | `RoundDamage[]`: `{ round, players: [{ steamid, damage }] }`                                                                   |
+| `current`      | `undefined`                   | Snapshot being dispatched, then most recently accepted                                                                         |
+| `last`         | `undefined`                   | Comparison snapshot, updated at the end of `digest()`                                                                          |
 
-Set MR values and `overtimeEnabled` before the first packet. They affect history, map-end and overtime events, not server rules. There is no explicit `reset()` API; create a new instance when switching unrelated feeds.
+The defaults follow tournament play: MR12 with MR3 overtimes until a team wins. Set MR values and `maxOvertimes` before the first packet. They affect history, map-end and overtime events, not server rules. There is no explicit `reset()` API; create a new instance when switching unrelated feeds.
 
 ## Events
 
@@ -111,7 +111,7 @@ Names are case-sensitive. These tables describe runtime payloads; bomb-player ar
 | `overtime` | None               | Detected round end ties both teams at `regulationMR`, without ending the map |
 | `mvp`      | `player: Player`   | First player found whose MVP count increased                                 |
 
-`roundEnd` increments the winner's parsed score when the raw score has not yet increased. This affects the returned map and later `data` callback. `mapEnd` denotes a map ending, not an entire best-of series. CS2 can send `gameover` a few packets after the deciding round, so a round end also ends the map when its score does: a team reaches `regulationMR + 1`, or wins an overtime (`overtimeMR + 1` rounds of it, with a two-round lead). With `overtimeEnabled = false`, a tie after regulation ends the map as a draw, and the payload names the last round's winner. This assumes a decided map is not played out. For a map end the score does not show, `mapEnd` still fires when `gameover` arrives a few packets later, while `map.round` and the `over` phase still match that round end. In that case the `roundEnd` carries `mapEnd: false`, so use the `mapEnd` event rather than the flag. When the round end decides the map, `mapEnd` receives the same payload object as `roundEnd`. The deprecated `matchEnd` event fires first with the same payload object for compatibility. Subscribe to one name to avoid handling the same map end twice.
+`roundEnd` increments the winner's parsed score when the raw score has not yet increased. This affects the returned map and later `data` callback. `mapEnd` denotes a map ending, not an entire best-of series. CS2 can send `gameover` a few packets after the deciding round, so a round end also ends the map when its score does: a team reaches `regulationMR + 1`, or wins an overtime (`overtimeMR + 1` rounds of it, with a two-round lead). A tie ends the map as a draw once `maxOvertimes` overtimes have been played (with `0`, after regulation), and the payload names the last round's winner. This assumes a decided map is not played out. For a map end the score does not show, `mapEnd` still fires when `gameover` arrives a few packets later, while `map.round` and the `over` phase still match that round end. In that case the `roundEnd` carries `mapEnd: false`, so use the `mapEnd` event rather than the flag. When the round end decides the map, `mapEnd` receives the same payload object as `roundEnd`. The deprecated `matchEnd` event fires first with the same payload object for compatibility. Subscribe to one name to avoid handling the same map end twice.
 
 `overtime` reports entry at the regulation tie, not every subsequent overtime. It is suppressed for a map ending in a draw at that score.
 

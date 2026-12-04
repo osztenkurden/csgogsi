@@ -96,19 +96,21 @@ export const didTeamWinThatRound = (
 
 /**
  * Whether a round that leaves these scores decides the map: a team reaches regulationMR + 1, or wins an
- * overtime with its overtimeMR + 1st round and a two-round lead. Without overtime, a tie after both
- * halves ends the map too. Assumes a decided map is not played out (mp_match_can_clinch 1).
+ * overtime with its overtimeMR + 1st round and a two-round lead. A tie ends the map as a draw once
+ * maxOvertimes overtimes are played (with 0, after regulation). Assumes a decided map is not played out
+ * (mp_match_can_clinch 1).
  */
 export const isMapOver = (
 	winnerScore: number,
 	loserScore: number,
 	regulationMR: number,
 	overtimeMR: number,
-	overtimeEnabled: boolean
+	maxOvertimes: number
 ) => {
-	if (winnerScore <= regulationMR) return !overtimeEnabled && winnerScore + loserScore >= 2 * regulationMR;
-	if (!overtimeEnabled) return true;
 	// Each overtime starts tied at regulationMR + n * overtimeMR.
+	if (winnerScore === loserScore) return winnerScore === regulationMR + maxOvertimes * overtimeMR;
+	if (winnerScore <= regulationMR) return false;
+	if (maxOvertimes === 0) return true;
 	return (winnerScore - regulationMR - 1) % overtimeMR === 0 && winnerScore - loserScore >= 2;
 };
 
