@@ -91,8 +91,9 @@ export interface MapState {
 	team_ct: Team;
 	team_t: Team;
 	num_matches_to_win_series: number;
-	current_spectators: number;
-	souvenirs_total: number;
+	current_spectators?: number;
+	souvenirs_total?: number;
+	/** Empty until a round has ended. */
 	round_wins: RoundWins;
 	rounds: I.RoundResult[];
 }

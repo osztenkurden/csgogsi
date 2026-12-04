@@ -480,6 +480,47 @@ test('data > rounds: parser correctly gets just ended round', () => {
 	assert.equal(data?.map.rounds[3]?.outcome, 't_win_elimination');
 });
 
+// Sides as in the fut-vs-mouz-m1-cache demo (MR12, MR3 overtimes): MOUZ CT in rounds 1-12, FUT CT in 13-27,
+// MOUZ CT in 28-33, FUT CT from 34. Sides swap at each halftime, but not when an overtime starts.
+const ctWins = (rounds: number) =>
+	Object.fromEntries(Array.from({ length: rounds }, (_, i) => [`${i + 1}`, 'ct_win_elimination' as const]));
+
+test('data > rounds: teams keep their sides into the first overtime', () => {
+	const GSI = new CSGOGSI();
+
+	// Round 26 is live, so FUT is CT.
+	const data = GSI.digest(
+		createGSIPacket({ map: { round: 25, team_ct: { score: 13 }, team_t: { score: 12 }, round_wins: ctWins(25) } })
+	);
+
+	assert.equal(data?.map.rounds.length, 25);
+	// MOUZ won rounds 1-12 as CT
+	assert.equal(data?.map.rounds[0]?.team.side, 'T');
+	assert.equal(data?.map.rounds[11]?.team.side, 'T');
+	// FUT won rounds 13-25 as CT
+	assert.equal(data?.map.rounds[12]?.team.side, 'CT');
+	assert.equal(data?.map.rounds[24]?.team.side, 'CT');
+});
+
+test('data > rounds: teams keep their sides into the second overtime', () => {
+	const GSI = new CSGOGSI();
+
+	// Round 32 is live, so MOUZ is CT. CS2 stops adding to round_wins after round 30.
+	const data = GSI.digest(
+		createGSIPacket({ map: { round: 31, team_ct: { score: 16 }, team_t: { score: 15 }, round_wins: ctWins(30) } })
+	);
+
+	assert.equal(data?.map.rounds.length, 30);
+	// MOUZ won rounds 1-12 and 28-30 as CT
+	assert.equal(data?.map.rounds[0]?.team.side, 'CT');
+	assert.equal(data?.map.rounds[27]?.team.side, 'CT');
+	assert.equal(data?.map.rounds[29]?.team.side, 'CT');
+	// FUT won rounds 13-27 as CT
+	assert.equal(data?.map.rounds[12]?.team.side, 'T');
+	assert.equal(data?.map.rounds[24]?.team.side, 'T');
+	assert.equal(data?.map.rounds[26]?.team.side, 'T');
+});
+
 test('data > player: dont assign observer if cant find', () => {
 	const GSI = new CSGOGSI();
 
@@ -525,6 +566,26 @@ test('data > round: assign null if doesnt exist', () => {
 
 	assert.ok(data);
 	assert.equal(data?.round, null);
+});
+
+test('data > map: digest a map without round_wins, current_spectators and souvenirs_total', () => {
+	const GSI = new CSGOGSI();
+
+	// CS2 sends no spectator or souvenir counts, and round_wins only once a round has ended.
+	const packet = createGSIPacket({ map: { mode: 'casual', round: 0 } });
+	delete packet.map?.round_wins;
+	delete packet.map?.current_spectators;
+	delete packet.map?.souvenirs_total;
+
+	GSI.digest(packet);
+	const data = GSI.digest(packet);
+
+	assert.ok(data);
+	assert.equal(data?.map.mode, 'casual');
+	assert.deepEqual(data?.map.round_wins, {});
+	assert.deepEqual(data?.map.rounds, []);
+	assert.equal(data?.map.current_spectators, undefined);
+	assert.equal(data?.map.souvenirs_total, undefined);
 });
 
 test('data > bomb: assign null if doesnt exist', () => {

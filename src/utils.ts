@@ -71,6 +71,14 @@ export const getHalfFromRound = (round: number, regulationMR: number, mr: number
 	return currentRoundHalf;
 };
 
+/** 0 while teams play their starting sides, 1 while swapped. Sides swap at each halftime, not when an overtime starts. */
+const getSideSwap = (round: number, regulationMR: number, mr: number) => {
+	const half = getHalfFromRound(round, regulationMR, mr);
+	if (round <= 2 * regulationMR) return half - 1;
+	const overtime = Math.floor((round - (2 * regulationMR + 1)) / (mr * 2));
+	return (overtime + half) % 2;
+};
+
 export const didTeamWinThatRound = (
 	team: Team,
 	round: number,
@@ -79,11 +87,11 @@ export const didTeamWinThatRound = (
 	regulationMR: number,
 	mr: number
 ) => {
-	// czy round i currentRound są w tej samej połowie === (czy team jest === wonBy)
-	const currentRoundHalf = getHalfFromRound(currentRound, regulationMR, mr);
-	const roundToCheckHalf = getHalfFromRound(round, regulationMR, mr);
+	// teams were on the same sides in round and currentRound === (team is on the winning side)
+	const currentRoundSwap = getSideSwap(currentRound, regulationMR, mr);
+	const roundToCheckSwap = getSideSwap(round, regulationMR, mr);
 
-	return (team.side === wonBy) === (currentRoundHalf === roundToCheckHalf);
+	return (team.side === wonBy) === (currentRoundSwap === roundToCheckSwap);
 };
 
 /**

@@ -206,9 +206,9 @@ ADR is floored average damage from observed earlier rounds, divided by `raw.map.
 
 Left/right is inferred by comparing one nonzero observer slot from each side. CT defaults to left if that comparison cannot be made. Extensions attach to orientation, not a fixed side or stable roster identity.
 
-`MapState` contains `mode`, `name`, `phase` (`warmup`, `live`, `intermission`, `gameover`), `round`, `team_ct`, `team_t`, numeric `num_matches_to_win_series`, `current_spectators`, `souvenirs_total`, raw `round_wins`, and parsed `rounds: RoundResult[]`.
+`MapState` contains `mode`, `name`, `phase` (`warmup`, `live`, `intermission`, `gameover`), `round`, `team_ct`, `team_t`, numeric `num_matches_to_win_series`, optional numeric `current_spectators` and `souvenirs_total` (CS2 omits them), raw `round_wins` (`{}` until a round has ended), and parsed `rounds: RoundResult[]`.
 
-Each `RoundResult` has a one-based `round`, winning `side` at the time, `outcome`, and `team` resolved to a current team object using half lengths. Missing outcomes are skipped rather than reconstructed from scores. Outcomes are `ct_win_elimination`, `t_win_elimination`, `ct_win_time`, `ct_win_defuse`, or `t_win_bomb`.
+Each `RoundResult` has a one-based `round`, winning `side` at the time, `outcome`, and `team` resolved to a current team object using half lengths. Teams swap sides at each halftime and keep them when an overtime starts. Missing outcomes are skipped rather than reconstructed from scores. Outcomes are `ct_win_elimination`, `t_win_elimination`, `ct_win_time`, `ct_win_defuse`, or `t_win_bomb`.
 
 `RoundState` has `phase: 'freezetime' | 'live' | 'over'`, optional `bomb: 'planted' | 'exploded' | 'defused'`, and optional `win_team: 'CT' | 'T'`.
 
@@ -237,7 +237,7 @@ All variants have `id`, `owner: string`, and numeric `lifetime`. The owner remai
 | `mapSteamIDToPlayer(players, teams, extensions)`                          | Returns a `(steamid) => Player` mapper; key must exist             |
 | `parseTeam(team, orientation, side, extension)`                           | Converts a team and applies metadata                               |
 | `getHalfFromRound(round, regulationMR, mr)`                               | Returns `1` or `2` within regulation or the current overtime block |
-| `didTeamWinThatRound(team, round, wonBy, currentRound, regulationMR, mr)` | Resolves historical ownership from sides and half numbers          |
+| `didTeamWinThatRound(team, round, wonBy, currentRound, regulationMR, mr)` | Resolves historical ownership from sides and halftime side swaps   |
 
 `RoundDamage`, `PhaseCountdown`, `Bombsite`, `BombsiteResolver`, `CSGOGSIOptions`, and the domain types listed in the [root exports](../src/index.ts) are available as types. `normalizeMapName(mapName)` is also exported as a runtime helper. `Callback` and `EventNames` remain internal declaration helpers. `parseGrenades` and `getRoundWin` are internal utilities, not root exports.
 

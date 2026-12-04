@@ -97,16 +97,17 @@ export interface Provider {
 }
 
 export interface MapRaw {
-	mode: 'competitive';
+	mode: string;
 	name: string;
 	phase: 'warmup' | 'live' | 'intermission' | 'gameover';
 	round: number;
 	team_ct: TeamRaw;
 	team_t: TeamRaw;
 	num_matches_to_win_series: number;
-	current_spectators: number;
-	souvenirs_total: number;
-	round_wins: {
+	current_spectators?: number;
+	souvenirs_total?: number;
+	/** Absent until a round has ended. */
+	round_wins?: {
 		[key: string]: RoundOutcome;
 	};
 }

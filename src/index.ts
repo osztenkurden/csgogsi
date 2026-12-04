@@ -266,7 +266,7 @@ class CSGOGSI extends TypedEventEmitter<EventArguments, EventCallbacks, EventNam
 				num_matches_to_win_series: raw.map.num_matches_to_win_series,
 				current_spectators: raw.map.current_spectators,
 				souvenirs_total: raw.map.souvenirs_total,
-				round_wins: raw.map.round_wins,
+				round_wins: raw.map.round_wins ?? {},
 				rounds
 			}
 		};
