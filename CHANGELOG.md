@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.4.0](https://github.com/osztenkurden/csgogsi/compare/v6.3.0...v6.4.0) (2026-12-04)
+
+
+### Features
+
+* expose utilities ([c776cb6](https://github.com/osztenkurden/csgogsi/commit/c776cb6f43840d0f667ef250cf27ede478c491c5))
+
 ## [6.3.0](https://github.com/osztenkurden/csgogsi/compare/v6.2.1...v6.3.0) (2026-12-04)
 
 
