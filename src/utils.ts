@@ -153,8 +153,13 @@ export const parseGrenades = (grenades?: { [key: string]: GrenadeRaw }): Grenade
 	return Object.entries(grenades).map(([id, grenade]) => parseGrenade(grenade, id));
 };
 
+/**
+ * The result of `round` from `map.round_wins`, attributed to one of the current teams; null when the
+ * round has no entry. `currentRound` is the round being played (`map.round + 1`, or `map.round` once it
+ * is over).
+ */
 export const getRoundWin = (
-	mapRound: number,
+	currentRound: number,
 	teams: { ct: Team; t: Team },
 	roundWins: RoundWins,
 	round: number,
@@ -173,7 +178,7 @@ export const getRoundWin = (
 		outcome: roundOutcome
 	};
 
-	if (didTeamWinThatRound(teams.ct, round, winSide, mapRound, regulationMR, overtimeMR)) {
+	if (didTeamWinThatRound(teams.ct, round, winSide, currentRound, regulationMR, overtimeMR)) {
 		return result;
 	}
 

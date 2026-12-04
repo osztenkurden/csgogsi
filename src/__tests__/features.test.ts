@@ -1,9 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { CSGOGSI, normalizeMapName, parseTeam } from '../index.ts';
-import type { CSGORaw, Phase, Player, PlayerExtension, TeamExtension, RoundEndEvent } from '../index';
+import { CSGOGSI, getRoundWin, isMapOver, normalizeMapName, parseTeam } from '../index.ts';
+import type { CSGORaw, Phase, Player, PlayerExtension, TeamExtension, RoundEndEvent, RoundWins, Team } from '../index';
 import { createGSIPacket } from './data/index.ts';
-import { isMapOver } from '../utils.ts';
 
 test('mapEnd > shares the legacy matchEnd payload and fires once per detected map end', () => {
 	for (const winner of ['CT', 'T'] as const) {
@@ -189,6 +188,30 @@ test('isMapOver > final scores for regulation, overtimes and draws', () => {
 			`${winner}-${loser}, MR${regulationMR}, maxOvertimes ${maxOvertimes}`
 		);
 	}
+});
+
+test('getRoundWin > attributes rounds across halftime and overtime side swaps', () => {
+	const ct = { name: 'A', side: 'CT' } as Team;
+	const t = { name: 'B', side: 'T' } as Team;
+	const roundWins: RoundWins = {
+		'1': 'ct_win_elimination',
+		'13': 't_win_bomb',
+		'25': 't_win_elimination',
+		'28': 'ct_win_defuse'
+	};
+	// round 28 is being played: A is on CT in the second half of overtime 1
+	const winner = (round: number) => getRoundWin(28, { ct, t }, roundWins, round, 12, 3)?.team.name;
+	assert.equal(winner(1), 'A'); // starting sides
+	assert.equal(winner(13), 'A'); // A on T after halftime
+	assert.equal(winner(25), 'A'); // overtime 1 starts on the sides of the second half
+	assert.equal(winner(28), 'A');
+	assert.deepEqual(getRoundWin(28, { ct, t }, roundWins, 25, 12, 3), {
+		team: ct,
+		round: 25,
+		side: 'T',
+		outcome: 't_win_elimination'
+	});
+	assert.equal(getRoundWin(28, { ct, t }, roundWins, 2, 12, 3), null);
 });
 
 test('mapEnd > a later gameover is not credited to a round end it does not belong to', () => {

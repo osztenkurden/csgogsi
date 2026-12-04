@@ -505,7 +505,16 @@ class CSGOGSI extends TypedEventEmitter<EventArguments, EventCallbacks, EventNam
 	}
 }
 
-export { CSGOGSI, mapSteamIDToPlayer, parseTeam, getHalfFromRound, didTeamWinThatRound, type RoundDamage };
+export {
+	CSGOGSI,
+	mapSteamIDToPlayer,
+	parseTeam,
+	getHalfFromRound,
+	didTeamWinThatRound,
+	isMapOver,
+	getRoundWin,
+	type RoundDamage
+};
 
 export type {
 	GameState,

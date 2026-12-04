@@ -232,14 +232,16 @@ All variants have `id`, `owner: string`, and numeric `lifetime`. The owner remai
 
 ## Utility exports
 
-| Export                                                                    | Purpose                                                            |
-| :------------------------------------------------------------------------ | :----------------------------------------------------------------- |
-| `mapSteamIDToPlayer(players, teams, extensions)`                          | Returns a `(steamid) => Player` mapper; key must exist             |
-| `parseTeam(team, orientation, side, extension)`                           | Converts a team and applies metadata                               |
-| `getHalfFromRound(round, regulationMR, mr)`                               | Returns `1` or `2` within regulation or the current overtime block |
-| `didTeamWinThatRound(team, round, wonBy, currentRound, regulationMR, mr)` | Resolves historical ownership from sides and halftime side swaps   |
+| Export                                                                         | Purpose                                                                                                 |
+| :----------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------ |
+| `mapSteamIDToPlayer(players, teams, extensions)`                               | Returns a `(steamid) => Player` mapper; key must exist                                                  |
+| `parseTeam(team, orientation, side, extension)`                                | Converts a team and applies metadata                                                                    |
+| `getHalfFromRound(round, regulationMR, mr)`                                    | Returns `1` or `2` within regulation or the current overtime block                                      |
+| `didTeamWinThatRound(team, round, wonBy, currentRound, regulationMR, mr)`      | Resolves historical ownership from sides and halftime side swaps                                        |
+| `isMapOver(winnerScore, loserScore, regulationMR, overtimeMR, maxOvertimes)`   | Whether a round leaving these scores decides the map, including a draw after the last overtime          |
+| `getRoundWin(currentRound, teams, roundWins, round, regulationMR, overtimeMR)` | Returns the `RoundResult` of `round` from `map.round_wins` for the current `{ ct, t }` teams, or `null` |
 
-`RoundDamage`, `PhaseCountdown`, `Bombsite`, `BombsiteResolver`, `CSGOGSIOptions`, and the domain types listed in the [root exports](../src/index.ts) are available as types. `normalizeMapName(mapName)` is also exported as a runtime helper. `Callback` and `EventNames` remain internal declaration helpers. `parseGrenades` and `getRoundWin` are internal utilities, not root exports.
+`RoundDamage`, `PhaseCountdown`, `Bombsite`, `BombsiteResolver`, `CSGOGSIOptions`, and the domain types listed in the [root exports](../src/index.ts) are available as types. `normalizeMapName(mapName)` is also exported as a runtime helper. `Callback` and `EventNames` remain internal declaration helpers. `parseGrenades` is an internal utility, not a root export. `getRoundWin`'s `currentRound` is the round being played: `map.round + 1`, or `map.round` once the round is over.
 
 ## Migration from 5.3.0
 
